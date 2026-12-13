@@ -16,6 +16,8 @@ const channel = process.env.PW_CHANNEL || undefined;
 
 export default defineConfig({
 	testDir: "e2e",
+	// Signed-in flow tests need the API server: see playwright.flow.config.js.
+	testIgnore: "**/*.flow.spec.js",
 	fullyParallel: true,
 	// Lazy-loaded pages on a busy CI machine can take a few seconds.
 	expect: { timeout: 10_000 },

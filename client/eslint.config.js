@@ -9,7 +9,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'dist-e2e', 'test-results', 'playwright-report'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
@@ -37,7 +37,7 @@ export default [
   },
   // Node-side files: build scripts and Playwright (config + browser tests run in Node).
   {
-    files: ['scripts/**/*.{js,mjs}', 'e2e/**/*.js', 'playwright.config.js', 'vite.config.js'],
+    files: ['scripts/**/*.{js,mjs}', 'e2e/**/*.js', 'playwright.config.js', 'playwright.flow.config.js', 'vite.config.js'],
     languageOptions: { globals: globals.node },
   },
   // Test helpers aren't hot-reloaded, so mixing component and non-component exports is fine.

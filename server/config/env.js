@@ -1,7 +1,9 @@
 import dotenv from "dotenv";
 import { z } from "zod";
 
-dotenv.config();
+// The end-to-end test server sets SKIP_DOTENV so a developer's real .env (production
+// database, API keys) is never loaded into a test run.
+if (process.env.SKIP_DOTENV !== "true") dotenv.config();
 
 /**
  * Every environment variable the server reads is declared and validated here,
@@ -42,6 +44,13 @@ const schema = z.object({
 	FIREBASE_SERVICE_ACCOUNT: optionalString,
 	// When true, every request also checks the token was not revoked (one extra Firebase call).
 	FIREBASE_CHECK_REVOKED: z
+		.enum(["true", "false"])
+		.default("false")
+		.transform((v) => v === "true"),
+
+	// End-to-end tests only: accept unsigned stub tokens instead of real Firebase tokens.
+	// Refused in production by assertProductionConfig().
+	E2E_AUTH_STUB: z
 		.enum(["true", "false"])
 		.default("false")
 		.transform((v) => v === "true"),
@@ -117,6 +126,10 @@ export const isTest = env.NODE_ENV === "test";
 /** Variables the app cannot run without in production. */
 export const assertProductionConfig = () => {
 	if (!isProduction) return;
+	if (env.E2E_AUTH_STUB) {
+		console.error("E2E_AUTH_STUB must never be enabled in production.");
+		process.exit(1);
+	}
 	const missing = [];
 	if (!env.MONGO_URL) missing.push("MONGO_URL");
 	if (!env.FIREBASE_SERVICE_ACCOUNT_BASE64 && !env.FIREBASE_SERVICE_ACCOUNT) {

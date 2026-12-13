@@ -11,7 +11,8 @@
     "check:bundle": "node scripts/check-bundle.mjs dist",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:flow": "playwright test -c playwright.flow.config.js"
   },
   "dependencies": {
     "@sentry/react": "^11.27.0",

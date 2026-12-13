@@ -23,7 +23,7 @@ PrepBuddy runs a mock interview for the role you're targeting. It generates ques
 | 🔒 | **Row-level security in the ORM**: any query on user data that isn't filtered by its owner throws, so a forgotten filter fails loudly instead of leaking data | [`ownerScoped.js`](server/models/plugins/ownerScoped.js) |
 | 🏁 | **Race-condition safe**: double submits and concurrent completion are handled atomically, with tests that fire parallel requests | [`interview.test.js`](server/tests/interview.test.js) |
 | 🛡️ | **Security basics done properly**: verified-email gate, rate limits, zod validation, prompt-injection fencing, private resume storage, secret scanning in CI | [Security model](#security-model) |
-| ✅ | **Tested at every layer**: 84 API tests (real in-memory MongoDB), 18 React component tests, 30 Playwright end-to-end tests (desktop and mobile), all in CI | [CI workflow](.github/workflows/ci.yml) |
+| ✅ | **Tested at every layer**: 86 API tests (real in-memory MongoDB), 18 React component tests, 30 Playwright end-to-end tests (desktop and mobile), plus a signed-in test of the whole interview flow, all in CI | [CI workflow](.github/workflows/ci.yml) |
 
 Design decisions and trade-offs (why Firebase, why a Mongo-backed queue instead of Redis, why these chunk sizes, and how it would scale) are in **[DESIGN.md](DESIGN.md)**.
 
@@ -113,6 +113,7 @@ cd client; npm install; npm run dev           # app on http://localhost:5173
 |---|---|
 | `npm test` | Component tests (Vitest + Testing Library) |
 | `npm run e2e` | Playwright end-to-end tests. Locally: `$env:PW_CHANNEL="msedge"; npm run e2e` uses your installed Edge. |
+| `npm run e2e:flow` | Signed-in flow: onboarding, setup, answers, grading and the report, against the real API with an in-memory database, stub auth and the offline AI |
 | `npm run build` / `npm run check:bundle` | Production build, then fail if a secret leaked into it |
 
 ---

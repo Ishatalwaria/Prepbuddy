@@ -1,6 +1,7 @@
 **/.env
 **/node_modules
 **/dist
+**/dist-e2e
 **/uploads
 **/.DS_Store
 **/venv

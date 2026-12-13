@@ -88,6 +88,16 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      # Signed-in flow: real API with an in-memory database, stub auth and the offline AI.
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+      - run: npm run e2e:flow
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
