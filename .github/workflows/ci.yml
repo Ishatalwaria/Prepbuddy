@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual runs scan the whole git history for secrets, not just the new commits.
+  workflow_dispatch:
 
 permissions:
   contents: read
