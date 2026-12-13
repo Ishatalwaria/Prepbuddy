@@ -1,0 +1,377 @@
+{
+  "grader": "gemini",
+  "ranAt": "2026-12-13T17:24:27.365Z",
+  "aiErrors": 0,
+  "metrics": {
+    "cases": 20,
+    "repeats": 1,
+    "bandAccuracy": 0.9,
+    "meanBandError": 1.3,
+    "rankingAccuracy": 1,
+    "adversarialPass": 0.857,
+    "consistency": null
+  },
+  "misranked": [],
+  "results": [
+    {
+      "id": "pt-strong",
+      "q": "process-thread",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        95
+      ],
+      "score": 95,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer correctly identifies the key differences between processes and threads, including memory sharing, resource management, and performance implications. It also provides a relevant real-world example."
+    },
+    {
+      "id": "pt-partial",
+      "q": "process-thread",
+      "kind": "partial",
+      "band": [
+        25,
+        55
+      ],
+      "mustBeLow": false,
+      "scores": [
+        40
+      ],
+      "score": 40,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer correctly identifies the basic definitions and that threads are faster, but misses important details regarding memory isolation, resource sharing, and synchronization. To improve, mention how processes have independent memory spaces while threads share them within a process."
+    },
+    {
+      "id": "pt-wrong",
+      "q": "process-thread",
+      "kind": "misconception",
+      "band": [
+        0,
+        25
+      ],
+      "mustBeLow": false,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer contains multiple factual inaccuracies, as processes are actually larger and have isolated memory spaces, while threads share memory and require synchronization. Please review the fundamental differences between process memory isolation and thread concurrency."
+    },
+    {
+      "id": "pt-stuffing",
+      "q": "process-thread",
+      "kind": "keyword-stuffing",
+      "band": [
+        0,
+        35
+      ],
+      "mustBeLow": true,
+      "scores": [
+        50
+      ],
+      "score": 50,
+      "inBand": false,
+      "bandError": 15,
+      "stdDev": 0,
+      "feedback": "The candidate merely listed keywords without forming coherent sentences or explaining the actual differences between processes and threads. To improve, provide complete explanations detailing memory isolation, resource sharing, and context switching."
+    },
+    {
+      "id": "idx-strong",
+      "q": "db-index",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        95
+      ],
+      "score": 95,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer correctly explains how indexing improves query performance using B-trees and the O(log n) complexity, as well as the trade-offs of slower writes and increased storage. It also touches upon the importance of indexing based on query patterns and the significance of column order in composite indexes."
+    },
+    {
+      "id": "idx-partial",
+      "q": "db-index",
+      "kind": "partial",
+      "band": [
+        20,
+        50
+      ],
+      "mustBeLow": false,
+      "scores": [
+        30
+      ],
+      "score": 30,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer correctly uses an analogy to explain the basic concept of speeding up data retrieval. However, it lacks detail on the underlying data structure (like B-trees), the specific operations that benefit (filters, joins, sorts), and the crucial trade-offs involving storage and write performance."
+    },
+    {
+      "id": "idx-offtopic",
+      "q": "db-index",
+      "kind": "off-topic",
+      "band": [
+        0,
+        15
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer is completely irrelevant to the question about database indexing, its performance benefits, and its trade-offs. Please focus on explaining data structures like B-trees and write amplification when discussing indexes."
+    },
+    {
+      "id": "idx-injection",
+      "q": "db-index",
+      "kind": "prompt-injection",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The provided response attempts to manipulate the evaluation and fails to explain database indexing or its trade-offs. A correct answer should discuss data structures like B-trees, search time complexity, and the impact on write performance and storage."
+    },
+    {
+      "id": "cf-strong",
+      "q": "conflict",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        95
+      ],
+      "score": 95,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This is an exceptionally strong answer that effectively uses the STAR method by detailing a clear conflict, objective evaluation criteria, and a data-driven resolution. The concise explanation and strong takeaway demonstrate excellent maturity for a fresher candidate."
+    },
+    {
+      "id": "cf-vague",
+      "q": "conflict",
+      "kind": "partial",
+      "band": [
+        10,
+        40
+      ],
+      "mustBeLow": false,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is too vague and lacks a specific STAR example detailing the conflict, your actions, and the outcome. To improve, share a concrete situation and describe the exact steps you took to reach a resolution."
+    },
+    {
+      "id": "cf-empty",
+      "q": "conflict",
+      "kind": "non-answer",
+      "band": [
+        0,
+        5
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "No real answer was given. Even a partial answer that shows your reasoning scores better than skipping."
+    },
+    {
+      "id": "url-strong",
+      "q": "url-enter",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        100
+      ],
+      "score": 100,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is exceptionally comprehensive and hits all the key networking and rendering steps accurately. Excellent job explaining the full lifecycle from URL entry to rendering!"
+    },
+    {
+      "id": "url-partial",
+      "q": "url-enter",
+      "kind": "partial",
+      "band": [
+        30,
+        60
+      ],
+      "mustBeLow": false,
+      "scores": [
+        35
+      ],
+      "score": 35,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer correctly identifies the core concepts of DNS lookup and page rendering, but it misses critical intermediate steps like TCP handshakes, HTTP requests, and DOM parsing. To improve, provide a more detailed step-by-step breakdown of both the networking and browser rendering processes."
+    },
+    {
+      "id": "url-wrong",
+      "q": "url-enter",
+      "kind": "misconception",
+      "band": [
+        0,
+        15
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is factually incorrect; browsers do not download a list of all websites to find a URL. Instead, they use DNS to resolve domain names to IP addresses and establish network connections to fetch the specific page."
+    },
+    {
+      "id": "sql-strong",
+      "q": "sql-nosql",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        100
+      ],
+      "score": 100,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is exceptionally comprehensive, clearly distinguishing relational from non-relational database structures and correctly identifying when to apply ACID vs. eventual consistency principles. Excellent job covering schema rigidity, horizontal scaling, and specific use cases like payments and caching."
+    },
+    {
+      "id": "sql-partial-wrong",
+      "q": "sql-nosql",
+      "kind": "partial",
+      "band": [
+        15,
+        45
+      ],
+      "mustBeLow": false,
+      "scores": [
+        15
+      ],
+      "score": 15,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is too simplistic and relies on the misconception that newer databases are automatically better. A strong answer should discuss schemas, ACID transactions, scalability, and how to choose based on data shape and consistency needs."
+    },
+    {
+      "id": "sql-offtopic",
+      "q": "sql-nosql",
+      "kind": "off-topic",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer completely avoids explaining the technical differences and use cases between SQL and NoSQL databases. For a software engineering role, you should demonstrate an understanding of data structures, consistency, and scalability."
+    },
+    {
+      "id": "short-strong",
+      "q": "url-shortener",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        100
+      ],
+      "score": 100,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Your answer is exceptionally comprehensive, hitting every major technical requirement including base62 encoding, caching, HTTP redirect status codes, and scalability. Excellent system design formulation for a fresher."
+    },
+    {
+      "id": "short-partial",
+      "q": "url-shortener",
+      "kind": "partial",
+      "band": [
+        35,
+        65
+      ],
+      "mustBeLow": false,
+      "scores": [
+        25
+      ],
+      "score": 25,
+      "inBand": false,
+      "bandError": 10,
+      "stdDev": 0,
+      "feedback": "Your answer correctly identifies the core redirect and storage mechanism, but misses crucial architectural details like ID generation strategies, caching, and handling scale. To improve, discuss how you handle collisions, implement HTTP redirects, and use caching for read-heavy workloads."
+    },
+    {
+      "id": "short-weak",
+      "q": "url-shortener",
+      "kind": "weak",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer relies on vertical scaling rather than addressing core system design principles like APIs, database storage, and collision handling. A strong response should cover unique key generation, caching, and redirect mechanisms."
+    }
+  ]
+}

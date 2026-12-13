@@ -5,6 +5,10 @@
  *   npm run eval -- --offline             # force the offline keyword scorer
  *   npm run eval -- --repeats 3           # also measure consistency (LLM runs only)
  *   npm run eval -- --min-accuracy 0.8    # exit 1 below this band accuracy (for CI)
+ *   npm run eval -- --rag                 # ground grading in knowledge-base notes, as production does
+ *
+ * --rag indexes server/knowledge into a throwaway in-memory MongoDB, so it never
+ * touches a real database.
  *
  * Results are written to evals/results/<grader>-latest.json.
  * Each case is one Gemini call per repeat: 20 cases x 3 repeats = 60 calls.
@@ -23,19 +27,51 @@ const flag = (name, fallback) => {
 const offline = args.includes("--offline") || !features.ai;
 const repeats = Number(flag("repeats", 1));
 const minAccuracy = Number(flag("min-accuracy", 0));
-const grader = offline ? "offline" : "gemini";
+const rag = args.includes("--rag");
+const grader = `${offline ? "offline" : "gemini"}${rag ? "-rag" : ""}`;
+
+// Retrieval needs the knowledge base in MongoDB: use a throwaway in-memory instance.
+let retrieveContext = async () => "";
+let stopMongo = async () => {};
+if (rag) {
+	const { MongoMemoryServer } = await import("mongodb-memory-server");
+	const mongoose = (await import("mongoose")).default;
+	const mongo = await MongoMemoryServer.create();
+	await mongoose.connect(mongo.getUri());
+	const { ingestKnowledgeBase, retrieve, formatContext } = await import("../services/rag/index.js");
+	await ingestKnowledgeBase();
+	retrieveContext = async (question) => formatContext(await retrieve(question, { k: 3, sourceTypes: ["kb"] }));
+	stopMongo = async () => {
+		await mongoose.disconnect();
+		await mongo.stop();
+	};
+}
+let aiErrors = 0;
 
 const grade = offline
 	? async (c) => fallbackScore({ userAnswer: c.answer, preferredAnswer: c.preferredAnswer })
-	: async (c) =>
-			analyzeAnswer({
+	: async (c) => {
+			const args = {
 				question: c.question,
 				userAnswer: c.answer,
 				preferredAnswer: c.preferredAnswer,
 				role: "Software Engineer",
 				experience_level: "fresher",
 				interview_type: c.q === "conflict" ? "behavioral" : "technical",
-			});
+				context: await retrieveContext(c.question),
+			};
+			// A silent fallback to the keyword grader would make the Gemini numbers meaningless,
+			// so retry an AI error a few times and count any that still fall back.
+			for (let i = 0; i < 4; i++) {
+				try {
+					return await analyzeAnswer({ ...args, allowFallback: false });
+				} catch {
+					await new Promise((r) => setTimeout(r, 5000 * (i + 1)));
+				}
+			}
+			aiErrors += 1;
+			return analyzeAnswer(args);
+		};
 
 const cases = await loadCases();
 console.log(`Grading ${cases.length} labelled answers with the ${grader} grader (repeats: ${repeats})...\n`);
@@ -56,12 +92,14 @@ Adversarial pass  ${pct(metrics.adversarialPass)}   (injection / stuffing / off-
 	metrics.consistency === null ? "" : `\nConsistency       ±${metrics.consistency} points (avg std dev across repeats)`
 }`);
 if (misranked.length) console.log(`\nMis-ranked pairs:\n  ${misranked.join("\n  ")}`);
+if (aiErrors) console.warn(`\nWarning: ${aiErrors} answers fell back to the keyword grader after AI errors.`);
+await stopMongo();
 
 const dir = new URL("../evals/results/", import.meta.url);
 await mkdir(dir, { recursive: true });
 await writeFile(
 	new URL(`${grader}-latest.json`, dir),
-	JSON.stringify({ grader, ranAt: new Date().toISOString(), metrics, misranked, results }, null, 2) + "\n"
+	JSON.stringify({ grader, ranAt: new Date().toISOString(), aiErrors, metrics, misranked, results }, null, 2) + "\n"
 );
 console.log(`\nSaved evals/results/${grader}-latest.json`);
 
