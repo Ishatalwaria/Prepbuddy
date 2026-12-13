@@ -19,6 +19,8 @@ const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 export default function Interview() {
 	const { interviewId } = useParams();
 	const [questions, setQuestions] = useState([]);
+	// True until the questions have loaded (they may still be generating in the background).
+	const [loadingQuestions, setLoadingQuestions] = useState(true);
 	const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 	const [answer, setAnswer] = useState("");
 	const [totalTime, setTotalTime] = useState(0);
@@ -125,9 +127,13 @@ export default function Interview() {
 				// Questions are still being generated in the background: check again shortly.
 				if (data.status === "preparing") {
 					if (polls++ < 60) timer = setTimeout(fetchQuestions, 1500);
-					else showToast("Your questions are taking longer than usual. Please refresh in a minute.", "error");
+					else {
+						setLoadingQuestions(false);
+						showToast("Your questions are taking longer than usual. Please refresh in a minute.", "error");
+					}
 					return;
 				}
+				setLoadingQuestions(false);
 				if (data.status === "completed") {
 					navigate(`/interview/report/${interviewId}`, { replace: true });
 					return;
@@ -142,7 +148,9 @@ export default function Interview() {
 					speakQuestion(data.questions[startAt].question);
 				}
 			} catch (err) {
-				if (!cancelled) showToast(apiErrorMessage(err, "Failed to load questions."), "error");
+				if (cancelled) return;
+				setLoadingQuestions(false);
+				showToast(apiErrorMessage(err, "Failed to load questions."), "error");
 			}
 		};
 		fetchQuestions();
@@ -367,7 +375,14 @@ export default function Interview() {
                     </div>
 				</div>
 
-				{(!questions || questions.length === 0) && !submitting && (
+				{loadingQuestions && (
+					<div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 p-12 text-center" role="status">
+						<h2 className="text-xl font-bold text-slate-800 mb-2">Preparing your questions...</h2>
+						<p className="text-slate-500">This usually takes a few seconds.</p>
+					</div>
+				)}
+
+				{!loadingQuestions && (!questions || questions.length === 0) && !submitting && (
                     <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/20 p-12 text-center">
                         <h2 className="text-xl font-bold text-slate-800 mb-2">No Questions Found</h2>
                         <p className="text-slate-500 mb-6">Unable to load interview questions. Please try again later.</p>
