@@ -5,7 +5,7 @@ import { fallbackScore } from "../services/fallbacks.js";
 describe("AI service (offline fallbacks)", () => {
 	it("always returns exactly the requested number of questions", async () => {
 		for (const n of [1, 3, 10]) {
-			const qs = await generateQuestions({ num_of_questions: n, interview_type: "mixed", role: "SDE", experience_level: "fresher" });
+			const { questions: qs } = await generateQuestions({ num_of_questions: n, interview_type: "mixed", role: "SDE", experience_level: "fresher" });
 			expect(qs).toHaveLength(n);
 			for (const q of qs) {
 				expect(q.question.length).toBeGreaterThan(5);

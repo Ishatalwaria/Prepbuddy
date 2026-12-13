@@ -18,12 +18,17 @@ const reportSchema = new mongoose.Schema({
 			// Grading runs in a background job: pending -> done (or failed after retries).
 			// Defaults to "done" so reports created before the queue existed stay valid.
 			evaluation: { type: String, enum: ["pending", "done", "failed"], default: "done" },
+			// Who produced the score: the LLM, the offline keyword grader (only after the AI
+			// failed on every retry, or when no API key is set), or a rule (empty answer).
+			gradedBy: { type: String, enum: ["ai", "heuristic", "rule"] },
 		},
 	],
 	finalScore: { type: Number, default: null },
 	summary: String,
 	areaOfImprovement: [String],
 	strengths: [String],
+	// "ai" or "heuristic": whether the summary came from the LLM or the offline fallback.
+	summaryBy: { type: String, enum: ["ai", "heuristic"] },
 	completedAt: { type: Date, default: null },
 	createdAt: { type: Date, default: Date.now },
 });

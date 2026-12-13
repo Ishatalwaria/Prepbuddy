@@ -3,6 +3,17 @@
 import { useState } from "react"
 import { FaChevronDown, FaChevronUp } from "react-icons/fa"
 
+// Shows who produced the score, so a keyword-based estimate is never passed off as AI feedback.
+const GRADED_BY = {
+  ai: { label: "AI graded", className: "bg-indigo-50 text-indigo-700", title: "Scored by the AI grader" },
+  heuristic: {
+    label: "Estimated",
+    className: "bg-amber-50 text-amber-700",
+    title: "The AI grader was unavailable, so this score is a keyword-based estimate",
+  },
+  rule: { label: "No answer", className: "bg-slate-100 text-slate-600", title: "No real answer was given" },
+}
+
 export default function QuestionReview({
   questionNumber,
   question,
@@ -10,6 +21,7 @@ export default function QuestionReview({
   preferredAnswer,
   score,
   feedback,
+  gradedBy,
   defaultExpanded = false,
 }) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded)
@@ -55,6 +67,14 @@ export default function QuestionReview({
               <div>
                 <span className="font-medium text-gray-900">Score: </span>
                 <span className={`text-sm font-bold ${score >= 70 ? "text-green-600" : score >= 40 ? "text-yellow-600" : "text-red-600"}`}>{score}/100</span>
+                {GRADED_BY[gradedBy] && (
+                  <span
+                    className={`ml-3 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GRADED_BY[gradedBy].className}`}
+                    title={GRADED_BY[gradedBy].title}
+                  >
+                    {GRADED_BY[gradedBy].label}
+                  </span>
+                )}
               </div>
           )}
 

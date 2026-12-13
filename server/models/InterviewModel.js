@@ -28,6 +28,8 @@ const interviewSchema = new mongoose.Schema({
 		],
 		validate: [(q) => q.length > 0, "An interview needs at least one question"],
 	},
+	// "ai", "partial" (AI plus offline filler) or "fallback" (AI unavailable: standard questions).
+	questions_source: { type: String, enum: ["ai", "partial", "fallback"] },
 	status: { type: String, enum: ["in_progress", "completed"], default: "in_progress" },
 	created_at: { type: Date, default: Date.now },
 });

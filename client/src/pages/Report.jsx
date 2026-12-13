@@ -156,6 +156,16 @@ export default function InterviewReport() {
                                         {/* Assuming summary is an array or string */}
                                         {Array.isArray(summary) ? summary.map((s, i) => <p key={i}>{s}</p>) : <p>{summary}</p>}
                                     </div>
+                                    {(report?.summaryBy === "heuristic" || interview?.questions_source === "fallback") && (
+                                        <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                                            {interview?.questions_source === "fallback"
+                                                ? "The AI was unavailable when this interview was set up, so standard questions were used. "
+                                                : ""}
+                                            {report?.summaryBy === "heuristic"
+                                                ? "This summary was generated without the AI, from your scores."
+                                                : ""}
+                                        </p>
+                                    )}
                                  </div>
                             </div>
 						</div>
@@ -206,6 +216,7 @@ export default function InterviewReport() {
                                             }
                                             score={question.score}
                                             feedback={question.feedback}
+                                            gradedBy={question.gradedBy}
                                             defaultExpanded={false}
                                         />
                                     </div>

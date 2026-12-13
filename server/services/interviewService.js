@@ -65,7 +65,7 @@ export const createInterview = async (user, input, file) => {
 	const query = [input.role, input.focusAt, input.jobDescription, input.interviewType, input.experienceLevel].filter(Boolean).join(". ");
 	const context = await retrieve(query, { userId: user._id, k: 6, sourceTypes: file ? ["kb", "resume"] : ["kb"] });
 
-	const questions = await generateQuestions({
+	const { questions, source: questionsSource } = await generateQuestions({
 		num_of_questions: input.numOfQuestions,
 		interview_type: input.interviewType,
 		role: input.role,
@@ -92,6 +92,7 @@ export const createInterview = async (user, input, file) => {
 		resume_public_id: resume.publicId,
 		resume_summary: resume.summary,
 		questions,
+		questions_source: questionsSource,
 	});
 };
 
@@ -167,6 +168,9 @@ export const submitAnswer = async (user, interviewId, questionIndex, answerText)
 
 export const JOB_TYPES = { evaluateAnswer: "evaluate_answer", finalizeReport: "finalize_report" };
 
+/** Without a job context (direct calls, scripts) there is nothing to retry, so fall back. */
+const isLastAttempt = (attempt, job) => !job || attempt >= (job.maxAttempts ?? 1);
+
 const saveEvaluation = (reportId, userId, questionIndex, fields) =>
 	Report.updateOne(
 		// Only a still-pending answer is updated, so a retried job can't overwrite a result.
@@ -184,8 +188,12 @@ const finalizeIfReady = async (reportId, userId) => {
 	await enqueue(JOB_TYPES.finalizeReport, { reportId: String(reportId), userId: String(userId) }, { dedupeKey: `finalize:${reportId}` });
 };
 
-/** Job handler: grades one answer with the LLM, grounded with RAG reference notes. Idempotent. */
-export const evaluateAnswerJob = async ({ reportId, userId, questionIndex }) => {
+/**
+ * Job handler: grades one answer with the LLM, grounded with RAG reference notes. Idempotent.
+ * An AI error throws, so the queue retries with backoff. Only the last attempt may fall
+ * back to the heuristic grader, and the answer is then labelled gradedBy: "heuristic".
+ */
+export const evaluateAnswerJob = async ({ reportId, userId, questionIndex }, { attempt = 1, job } = {}) => {
 	const report = await Report.findOne({ _id: reportId, userId }).lean();
 	const answer = report?.answers.find((a) => a.questionIndex === questionIndex);
 	if (!answer) return; // the report was deleted (e.g. account deletion): nothing to do
@@ -193,7 +201,7 @@ export const evaluateAnswerJob = async ({ reportId, userId, questionIndex }) => 
 		const interview = await Interview.findOne({ _id: report.interviewId, user_id: userId }).lean();
 		if (!interview) return;
 		const references = await retrieve(answer.question, { userId, k: 3, sourceTypes: ["kb"] });
-		const { score, feedback } = await analyzeAnswer({
+		const { score, feedback, gradedBy } = await analyzeAnswer({
 			question: answer.question,
 			userAnswer: answer.userAnswer,
 			preferredAnswer: answer.preferredAnswer,
@@ -201,8 +209,15 @@ export const evaluateAnswerJob = async ({ reportId, userId, questionIndex }) => 
 			experience_level: interview.experience_level,
 			interview_type: interview.interview_type,
 			context: formatContext(references),
+			allowFallback: isLastAttempt(attempt, job),
 		});
-		await saveEvaluation(reportId, userId, questionIndex, { score, feedback, references: sourceTitles(references), evaluation: "done" });
+		await saveEvaluation(reportId, userId, questionIndex, {
+			score,
+			feedback,
+			gradedBy,
+			references: sourceTitles(references),
+			evaluation: "done",
+		});
 	}
 	await finalizeIfReady(reportId, userId);
 };
@@ -217,11 +232,11 @@ const evaluationFailed = async ({ reportId, userId, questionIndex }) => {
 	await finalizeIfReady(reportId, userId);
 };
 
-/** Job handler: computes the final score and AI summary. Idempotent. */
-export const finalizeReportJob = async ({ reportId, userId }) => {
+/** Job handler: computes the final score and AI summary. Idempotent; AI errors are retried. */
+export const finalizeReportJob = async ({ reportId, userId }, { attempt = 1, job } = {}) => {
 	const report = await Report.findOne({ _id: reportId, userId });
 	if (!report || report.completedAt) return;
-	await finalizeReport(report);
+	await finalizeReport(report, { allowFallback: isLastAttempt(attempt, job) });
 };
 
 registerHandler(JOB_TYPES.evaluateAnswer, evaluateAnswerJob, { onFailed: evaluationFailed });
@@ -251,12 +266,12 @@ export const requeuePendingEvaluations = async () => {
 	return count;
 };
 
-export const finalizeReport = async (report) => {
+export const finalizeReport = async (report, { allowFallback = true } = {}) => {
 	const answers = [...report.answers].sort((a, b) => a.questionIndex - b.questionIndex);
 	// Answers the grader couldn't score are left out of the average instead of counting as 0.
 	const graded = answers.filter((a) => a.evaluation !== "failed");
 	const avg = graded.reduce((s, a) => s + (a.score || 0), 0) / (graded.length || 1);
-	const { summary, strengths, areas } = await interviewSummary(graded.length ? graded : answers);
+	const { summary, strengths, areas, source } = await interviewSummary(graded.length ? graded : answers, { allowFallback });
 	await Report.updateOne(
 		{ _id: report._id, userId: report.userId, completedAt: null },
 		{
@@ -265,6 +280,7 @@ export const finalizeReport = async (report) => {
 				summary,
 				strengths,
 				areaOfImprovement: areas,
+				summaryBy: source,
 				completedAt: new Date(),
 			},
 		}

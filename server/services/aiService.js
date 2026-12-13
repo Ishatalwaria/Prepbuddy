@@ -143,10 +143,12 @@ const questionsValidator = z.object({
 /**
  * Generates exactly `num_of_questions` questions. If the AI returns too few,
  * the rest are filled from the offline generator so progress tracking stays correct.
+ * Returns { questions, source } where source is "ai", "partial" (AI plus filler)
+ * or "fallback" (AI unavailable), so the UI can be honest about where they came from.
  */
 export const generateQuestions = async (params) => {
 	const count = clamp(Number(params.num_of_questions) || 3, 1, 10);
-	const fallback = () => fallbackQuestions({ ...params, num_of_questions: count });
+	const fallback = () => ({ questions: fallbackQuestions({ ...params, num_of_questions: count }), source: "fallback" });
 	if (!ai) return fallback();
 
 	const prompt = [
@@ -171,8 +173,11 @@ export const generateQuestions = async (params) => {
 			question: normalizeText(q.question),
 			preferred_answer: normalizeText(q.preferred_answer),
 		}));
-		if (cleaned.length < count) cleaned.push(...fallback().slice(cleaned.length));
-		return cleaned;
+		if (cleaned.length < count) {
+			cleaned.push(...fallback().questions.slice(cleaned.length));
+			return { questions: cleaned, source: "partial" };
+		}
+		return { questions: cleaned, source: "ai" };
 	} catch (err) {
 		console.error("Question generation failed, using fallback:", err?.message || err);
 		return fallback();
@@ -195,13 +200,35 @@ const scoreValidator = z.object({
 });
 
 
-export const analyzeAnswer = async ({ question, userAnswer, preferredAnswer, role, experience_level, interview_type, context = "" }) => {
+/**
+ * Grades one answer. Returns { score, feedback, gradedBy } where gradedBy is
+ * "ai", "heuristic" (offline keyword grader) or "rule" (empty / non-answer).
+ *
+ * With allowFallback: false an AI error is thrown instead of silently swapped for
+ * the heuristic, so the job queue can retry it. The grading job only allows the
+ * fallback on its last attempt.
+ */
+export const analyzeAnswer = async ({
+	question,
+	userAnswer,
+	preferredAnswer,
+	role,
+	experience_level,
+	interview_type,
+	context = "",
+	allowFallback = true,
+}) => {
 	const answer = normalizeText(userAnswer).slice(0, 6000);
 	// No AI call (and no cost) for empty or non-answers.
 	if (answer.length < 3 || NON_ANSWER.test(answer)) {
-		return { score: 0, feedback: "No real answer was given. Even a partial answer that shows your reasoning scores better than skipping." };
+		return {
+			score: 0,
+			feedback: "No real answer was given. Even a partial answer that shows your reasoning scores better than skipping.",
+			gradedBy: "rule",
+		};
 	}
-	if (!ai) return fallbackScore({ userAnswer: answer, preferredAnswer });
+	const heuristic = () => ({ ...fallbackScore({ userAnswer: answer, preferredAnswer }), gradedBy: "heuristic" });
+	if (!ai) return heuristic();
 
 	const prompt = [
 		`Evaluate the candidate's answer for a ${experience_level} ${role} (${interview_type} interview).`,
@@ -217,10 +244,11 @@ export const analyzeAnswer = async ({ question, userAnswer, preferredAnswer, rol
 
 	try {
 		const { score, feedback } = await generateJson(prompt, scoreSchema, scoreValidator);
-		return { score, feedback: limitWords(feedback, 80) };
+		return { score, feedback: limitWords(feedback, 80), gradedBy: "ai" };
 	} catch (err) {
+		if (!allowFallback) throw err;
 		console.error("Answer analysis failed, using fallback:", err?.message || err);
-		return fallbackScore({ userAnswer: answer, preferredAnswer });
+		return heuristic();
 	}
 };
 
@@ -241,9 +269,14 @@ const summaryValidator = z.object({
 	areas: z.array(z.string()).min(1),
 });
 
-/** Returns { summary, strengths[], areas[] } for a completed interview. */
-export const interviewSummary = async (answers = []) => {
-	if (!ai || !answers.length) return buildInterviewInsights(answers);
+/**
+ * Returns { summary, strengths[], areas[], source } for a completed interview.
+ * source is "ai" or "heuristic". With allowFallback: false an AI error is thrown so
+ * the job queue can retry it.
+ */
+export const interviewSummary = async (answers = [], { allowFallback = true } = {}) => {
+	const heuristic = () => ({ ...buildInterviewInsights(answers), source: "heuristic" });
+	if (!ai || !answers.length) return heuristic();
 	const lines = answers
 		.map((a, i) => `Q${i + 1}: ${limitWords(a.question, 25)} | Score: ${a.score} | Feedback: ${limitWords(a.feedback, 30)}`)
 		.join("\n");
@@ -253,9 +286,10 @@ export const interviewSummary = async (answers = []) => {
 			summarySchema,
 			summaryValidator
 		);
-		return { summary: out.summary, strengths: out.strengths.slice(0, 5), areas: out.areas.slice(0, 5) };
+		return { summary: out.summary, strengths: out.strengths.slice(0, 5), areas: out.areas.slice(0, 5), source: "ai" };
 	} catch (err) {
+		if (!allowFallback) throw err;
 		console.error("Interview summary failed, using fallback:", err?.message || err);
-		return buildInterviewInsights(answers);
+		return heuristic();
 	}
 };

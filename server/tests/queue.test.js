@@ -137,6 +137,42 @@ describe("background answer grading", () => {
 		expect(report.completedAt).not.toBeNull();
 		expect(report.answers.map((a) => a.evaluation)).toEqual(["done", "done"]);
 		expect(await Job.countDocuments({ type: "finalize_report" })).toBe(1);
+		// No API key in tests, so the offline grader is used and the report says so.
+		expect(report.answers.map((a) => a.gradedBy)).toEqual(["heuristic", "heuristic"]);
+		expect(report.summaryBy).toBe("heuristic");
+	});
+
+	it("retries an AI grading error instead of silently using the keyword grader", async () => {
+		const id = (await setupInterview(app, "q4", { numOfQuestions: 1 })).body.interview._id;
+		const real = ai.analyzeAnswer;
+		const spy = vi.spyOn(ai, "analyzeAnswer");
+		spy.mockRejectedValueOnce(new Error("503 overloaded")).mockImplementation((args) => real(args));
+		await answer("q4", id, 0);
+
+		await drainQueue(); // attempt 1 fails and is re-queued with backoff
+		let report = await Report.findOne({ interviewId: id }).setOptions({ unscoped: true }).lean();
+		expect(report.answers[0].evaluation).toBe("pending");
+		expect(spy.mock.calls[0][0].allowFallback).toBe(false);
+
+		await Job.updateMany({ status: "queued" }, { $set: { runAt: new Date(0) } });
+		await drainQueue(); // attempt 2 succeeds
+		spy.mockRestore();
+		report = await Report.findOne({ interviewId: id }).setOptions({ unscoped: true }).lean();
+		expect(report.answers[0].evaluation).toBe("done");
+		expect(report.completedAt).not.toBeNull();
+	});
+
+	it("only the last attempt may fall back to the heuristic grader", async () => {
+		const id = (await setupInterview(app, "q5", { numOfQuestions: 1 })).body.interview._id;
+		const spy = vi.spyOn(ai, "analyzeAnswer").mockRejectedValue(new Error("503 overloaded"));
+		await answer("q5", id, 0);
+		for (let i = 0; i < 4; i++) {
+			await Job.updateMany({ status: "queued" }, { $set: { runAt: new Date(0) } });
+			await drainQueue();
+		}
+		const flags = spy.mock.calls.map((c) => c[0].allowFallback);
+		spy.mockRestore();
+		expect(flags).toEqual([false, false, false, true]);
 	});
 
 	it("a permanently failing grader still produces a report, excluding the ungraded answer", async () => {
