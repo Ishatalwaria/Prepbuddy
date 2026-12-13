@@ -1,0 +1,15 @@
+# Secret scanning config for gitleaks (used by the CI "Secret scan" job).
+# Keeps all the default rules and only allows the fake values the browser tests use:
+# the Playwright configs build the client with "e2e-placeholder" Firebase settings and
+# the stub auth answers with "e2e-..." tokens. None of them is a real credential.
+title = "PrepBuddy gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder values used only by the end-to-end tests"
+regexes = [
+  '''^e2e-''',
+  '''^e2e-placeholder''',
+]
