@@ -59,7 +59,7 @@ const downloadPDF = async({report, interview}) => {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(20);
   doc.setFont("helvetica", "bold");
-  doc.text("PrepEdge AI", margin + 12, 15);
+  doc.text("PrepBuddy", margin + 12, 15);
   
   doc.setFontSize(16);
   doc.setFont("helvetica", "normal");
@@ -313,12 +313,12 @@ const downloadPDF = async({report, interview}) => {
     doc.setTextColor(...lightGray);
     doc.setFontSize(8);
     doc.setFont("helvetica", "normal");
-    doc.text("PrepEdge AI", margin, usableHeight + 8);
+    doc.text("PrepBuddy", margin, usableHeight + 8);
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, usableHeight + 8, { align: "right" });
     doc.text(`Report ID: ${report.id || 'RPT-' + Date.now()}`, pageWidth/2, usableHeight + 8, { align: "center" });
   }
 
-  doc.save(`PrepEdge-AI-Interview-Report-${new Date().toISOString().split('T')[0]}.pdf`);
+  doc.save(`PrepBuddy-Interview-Report-${new Date().toISOString().split('T')[0]}.pdf`);
 };
 
 export default downloadPDF;

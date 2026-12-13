@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import { SiX } from "react-icons/si";
-import { FaGithub, FaTwitter, FaLinkedin, FaEnvelope, FaBrain } from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaEnvelope, FaBrain } from "react-icons/fa";
 
 export default function Footer() {
   return (
@@ -21,22 +20,13 @@ export default function Footer() {
             </p>
             <div className="flex space-x-6">
               <a
-                href="https://github.com/Ishatalwaria/ai-interview"
+                href="https://github.com/Ishatalwaria/Prepbuddy"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-slate-400 hover:text-primary transition-colors duration-200 hover:-translate-y-1 transform"
                 aria-label="GitHub"
               >
                 <FaGithub className="h-6 w-6" />
-              </a>
-              <a
-                href="https://github.com/Ishatalwaria"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-slate-400 hover:text-primary transition-colors duration-200 hover:-translate-y-1 transform"
-                aria-label="Twitter"
-              >
-                <SiX className="h-5 w-5 mt-0.5" />
               </a>
               <a
                 href="https://www.linkedin.com/in/isha-talwaria-59015b256"

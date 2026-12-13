@@ -127,7 +127,7 @@ export default function About() {
                              <div className="relative glass p-6 rounded-2xl border border-white/40 shadow-xl tilt-card">
                                  <img
                                     src="/about.png"
-                                    alt="PrepEdge AI platform illustration"
+                                    alt="PrepBuddy platform illustration"
                                     className="w-full h-auto object-contain rounded-lg"
                                 />
                              </div>
@@ -232,7 +232,7 @@ export default function About() {
                     
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <a
-                            href="https://github.com/Ishatalwaria/ai-interview"
+                            href="https://github.com/Ishatalwaria/Prepbuddy"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-8 py-3.5 rounded-xl bg-slate-800 text-white font-medium border border-slate-700 hover:bg-slate-700 hover:border-slate-600 transition-all duration-300 flex items-center"
@@ -241,7 +241,7 @@ export default function About() {
                             View on GitHub
                         </a>
                         <a
-                            href="https://github.com/Ishatalwaria/ai-interview"
+                            href="https://github.com/Ishatalwaria/Prepbuddy"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-8 py-3.5 rounded-xl bg-yellow-500 text-slate-900 font-bold hover:bg-yellow-400 transition-all duration-300 flex items-center shadow-lg shadow-yellow-500/20"
