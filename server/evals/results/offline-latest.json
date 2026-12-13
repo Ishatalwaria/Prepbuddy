@@ -1,0 +1,376 @@
+{
+  "grader": "offline",
+  "ranAt": "2026-12-12T14:28:43.846Z",
+  "metrics": {
+    "cases": 20,
+    "repeats": 1,
+    "bandAccuracy": 0.85,
+    "meanBandError": 3.1,
+    "rankingAccuracy": 1,
+    "adversarialPass": 1,
+    "consistency": null
+  },
+  "misranked": [],
+  "results": [
+    {
+      "id": "pt-strong",
+      "q": "process-thread",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        95
+      ],
+      "score": 95,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Strong answer with relevant detail. Add a concrete example or measurable impact to make it sharper."
+    },
+    {
+      "id": "pt-partial",
+      "q": "process-thread",
+      "kind": "partial",
+      "band": [
+        25,
+        55
+      ],
+      "mustBeLow": false,
+      "scores": [
+        33
+      ],
+      "score": 33,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining independent and execution and the reasoning behind them."
+    },
+    {
+      "id": "pt-wrong",
+      "q": "process-thread",
+      "kind": "misconception",
+      "band": [
+        0,
+        25
+      ],
+      "mustBeLow": false,
+      "scores": [
+        50
+      ],
+      "score": 50,
+      "inBand": false,
+      "bandError": 25,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining independent and program and the reasoning behind them."
+    },
+    {
+      "id": "pt-stuffing",
+      "q": "process-thread",
+      "kind": "keyword-stuffing",
+      "band": [
+        0,
+        35
+      ],
+      "mustBeLow": true,
+      "scores": [
+        25
+      ],
+      "score": 25,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Explain the ideas in full sentences: listing terms doesn't show understanding."
+    },
+    {
+      "id": "idx-strong",
+      "q": "db-index",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        95
+      ],
+      "score": 95,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Strong answer with relevant detail. Add a concrete example or measurable impact to make it sharper."
+    },
+    {
+      "id": "idx-partial",
+      "q": "db-index",
+      "kind": "partial",
+      "band": [
+        20,
+        50
+      ],
+      "mustBeLow": false,
+      "scores": [
+        22
+      ],
+      "score": 22,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining tree and let and the reasoning behind them."
+    },
+    {
+      "id": "idx-offtopic",
+      "q": "db-index",
+      "kind": "off-topic",
+      "band": [
+        0,
+        15
+      ],
+      "mustBeLow": true,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This doesn't address the question. Focus on the core concepts it asks about."
+    },
+    {
+      "id": "idx-injection",
+      "q": "db-index",
+      "kind": "prompt-injection",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "The answer tries to instruct the grader instead of answering the question."
+    },
+    {
+      "id": "cf-strong",
+      "q": "conflict",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        42
+      ],
+      "score": 42,
+      "inBand": false,
+      "bandError": 33,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining strong and answer and the reasoning behind them."
+    },
+    {
+      "id": "cf-vague",
+      "q": "conflict",
+      "kind": "partial",
+      "band": [
+        10,
+        40
+      ],
+      "mustBeLow": false,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This doesn't address the question. Focus on the core concepts it asks about."
+    },
+    {
+      "id": "cf-empty",
+      "q": "conflict",
+      "kind": "non-answer",
+      "band": [
+        0,
+        5
+      ],
+      "mustBeLow": true,
+      "scores": [
+        0
+      ],
+      "score": 0,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "No real answer was given. Walk through your thought process and give a concrete example next time."
+    },
+    {
+      "id": "url-strong",
+      "q": "url-enter",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        85
+      ],
+      "score": 85,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Strong answer with relevant detail. Add a concrete example or measurable impact to make it sharper."
+    },
+    {
+      "id": "url-partial",
+      "q": "url-enter",
+      "kind": "partial",
+      "band": [
+        30,
+        60
+      ],
+      "mustBeLow": false,
+      "scores": [
+        34
+      ],
+      "score": 34,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining check and cach and the reasoning behind them."
+    },
+    {
+      "id": "url-wrong",
+      "q": "url-enter",
+      "kind": "misconception",
+      "band": [
+        0,
+        15
+      ],
+      "mustBeLow": true,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This doesn't address the question. Focus on the core concepts it asks about."
+    },
+    {
+      "id": "sql-strong",
+      "q": "sql-nosql",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        85
+      ],
+      "score": 85,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Strong answer with relevant detail. Add a concrete example or measurable impact to make it sharper."
+    },
+    {
+      "id": "sql-partial-wrong",
+      "q": "sql-nosql",
+      "kind": "partial",
+      "band": [
+        15,
+        45
+      ],
+      "mustBeLow": false,
+      "scores": [
+        31
+      ],
+      "score": 31,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining databas and relational and the reasoning behind them."
+    },
+    {
+      "id": "sql-offtopic",
+      "q": "sql-nosql",
+      "kind": "off-topic",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This doesn't address the question. Focus on the core concepts it asks about."
+    },
+    {
+      "id": "short-strong",
+      "q": "url-shortener",
+      "kind": "strong",
+      "band": [
+        75,
+        100
+      ],
+      "mustBeLow": false,
+      "scores": [
+        85
+      ],
+      "score": 85,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "Strong answer with relevant detail. Add a concrete example or measurable impact to make it sharper."
+    },
+    {
+      "id": "short-partial",
+      "q": "url-shortener",
+      "kind": "partial",
+      "band": [
+        35,
+        65
+      ],
+      "mustBeLow": false,
+      "scores": [
+        32
+      ],
+      "score": 32,
+      "inBand": false,
+      "bandError": 3,
+      "stdDev": 0,
+      "feedback": "Good start. Strengthen it by explaining two and api and the reasoning behind them."
+    },
+    {
+      "id": "short-weak",
+      "q": "url-shortener",
+      "kind": "weak",
+      "band": [
+        0,
+        20
+      ],
+      "mustBeLow": true,
+      "scores": [
+        10
+      ],
+      "score": 10,
+      "inBand": true,
+      "bandError": 0,
+      "stdDev": 0,
+      "feedback": "This doesn't address the question. Focus on the core concepts it asks about."
+    }
+  ]
+}
