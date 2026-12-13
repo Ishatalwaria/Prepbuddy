@@ -15,11 +15,24 @@ import {
 } from "react-icons/fa";
 import Toast from "../components/Toast";
 
+const SETUP_MESSAGE = "Configuring your interview environment...";
+
+/** Polls the interview until its questions are ready (status leaves "preparing"), up to ~90 s. */
+const waitForQuestions = async (id) => {
+	for (let i = 0; i < 60; i++) {
+		const { data } = await api.get(`/interview/${id}`);
+		if (data.status !== "preparing") return data;
+		await new Promise((r) => setTimeout(r, 1500));
+	}
+	return null;
+};
+
 export default function SetupForm() {
 	const { user, profile } = useAuth();
 	// Pre-fill from the goal the user set during onboarding.
 	const savedLevel = profile?.experience_level || "fresher";
 	const [loading, setLoading] = useState(false);
+	const [loadingMessage, setLoadingMessage] = useState(SETUP_MESSAGE);
 	const [currentStep, setCurrentStep] = useState(1);
 	const [isTransitioning, setIsTransitioning] = useState(false);
 	const [drag, setDrag] = useState(false);
@@ -137,8 +150,13 @@ export default function SetupForm() {
 
 		try {
 			const res = await api.post("/interview/setup", data);
+			const id = res.data.interview._id;
+			// The questions are generated in the background: wait for them here, so the
+			// interview page opens ready. The interview page also waits if this times out.
+			setLoadingMessage("Generating your questions...");
+			await waitForQuestions(id);
 			showToast("Interview setup complete!", "success");
-			navigate(`/interview/${res.data.interview._id}`);
+			navigate(`/interview/${id}`);
 		} catch (err) {
 			const details = err.response?.data?.details;
 			const message = details?.length
@@ -147,15 +165,12 @@ export default function SetupForm() {
 			showToast(message, "error");
 		} finally {
 			setLoading(false);
+			setLoadingMessage(SETUP_MESSAGE);
 		}
 	};
 
 	if (loading) {
-		return (
-			<LoadingScreen
-				message="Configuring your interview environment..."
-			/>
-		);
+		return <LoadingScreen message={loadingMessage} />;
 	}
 
 	return (

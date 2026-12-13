@@ -26,11 +26,20 @@ const interviewSchema = new mongoose.Schema({
 				preferred_answer: { type: String, required: true, trim: true },
 			},
 		],
-		validate: [(q) => q.length > 0, "An interview needs at least one question"],
+		// Empty only while the questions are being generated in the background.
+		validate: [
+			function hasQuestions(q) {
+				return q.length > 0 || this.status === "preparing";
+			},
+			"An interview needs at least one question",
+		],
 	},
 	// "ai", "partial" (AI plus offline filler) or "fallback" (AI unavailable: standard questions).
 	questions_source: { type: String, enum: ["ai", "partial", "fallback"] },
-	status: { type: String, enum: ["in_progress", "completed"], default: "in_progress" },
+	// preparing (questions being generated in the background) -> in_progress -> completed
+	status: { type: String, enum: ["preparing", "in_progress", "completed"], default: "in_progress" },
+	// Parsed resume text, kept only until the background job has summarised and indexed it.
+	resume_text: { type: String, default: null, select: false },
 	created_at: { type: Date, default: Date.now },
 });
 
@@ -42,6 +51,7 @@ interviewSchema.methods.toPublic = function toPublic(extra = {}) {
 	const obj = this.toObject({ versionKey: false });
 	obj.questions = obj.questions.map(({ _id, question }) => ({ _id, question }));
 	delete obj.resume_public_id;
+	delete obj.resume_text;
 	return { ...obj, ...extra };
 };
 

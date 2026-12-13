@@ -64,7 +64,9 @@ export const interviewRouter = (limiters) => {
 		validate(setupSchema),
 		async (req, res) => {
 			const interview = await createInterview(req.user, req.valid.body, req.file);
-			res.status(201).json({ message: "Interview setup successfully", interview: interview.toPublic() });
+			// 202 Accepted: the questions are generated in the background. Poll GET /:interviewId
+			// until status is "in_progress".
+			res.status(202).json({ message: "Interview is being prepared", interview: interview.toPublic() });
 		}
 	);
 

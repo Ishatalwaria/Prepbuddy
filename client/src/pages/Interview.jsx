@@ -115,9 +115,19 @@ export default function Interview() {
 	};
 
 	useEffect(() => {
+		let cancelled = false;
+		let timer;
+		let polls = 0;
 		const fetchQuestions = async () => {
 			try {
 				const { data } = await api.get(`/interview/${interviewId}`);
+				if (cancelled) return;
+				// Questions are still being generated in the background: check again shortly.
+				if (data.status === "preparing") {
+					if (polls++ < 60) timer = setTimeout(fetchQuestions, 1500);
+					else showToast("Your questions are taking longer than usual. Please refresh in a minute.", "error");
+					return;
+				}
 				if (data.status === "completed") {
 					navigate(`/interview/report/${interviewId}`, { replace: true });
 					return;
@@ -132,10 +142,14 @@ export default function Interview() {
 					speakQuestion(data.questions[startAt].question);
 				}
 			} catch (err) {
-				showToast(apiErrorMessage(err, "Failed to load questions."), "error");
+				if (!cancelled) showToast(apiErrorMessage(err, "Failed to load questions."), "error");
 			}
 		};
 		fetchQuestions();
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
 	}, [interviewId]);
 
 	useEffect(() => {

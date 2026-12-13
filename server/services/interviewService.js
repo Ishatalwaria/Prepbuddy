@@ -8,6 +8,7 @@ import { badRequest, conflict, notFound } from "../utils/httpError.js";
 import { isPdf } from "../middleware/upload.js";
 import { analyzeAnswer, generateQuestions, interviewSummary, summarizeResumeText } from "./aiService.js";
 import { formatContext, indexResume, retrieve, sourceTitles } from "./rag/index.js";
+import { fallbackQuestions } from "./fallbacks.js";
 import { enqueue, registerHandler } from "./queue/index.js";
 
 // Every query below filters by the owner (user_id / userId). The ownerScoped model
@@ -20,6 +21,7 @@ export const getOwnedInterview = async (userId, interviewId) => {
 	return interview;
 };
 
+/** Validates and parses the PDF and stores the file. No AI here: that runs in the background job. */
 const extractResume = async (file) => {
 	if (!isPdf(file.buffer)) throw badRequest("Resume must be a valid PDF file");
 	let text;
@@ -28,7 +30,6 @@ const extractResume = async (file) => {
 	} catch {
 		throw badRequest("Could not read the resume PDF");
 	}
-	const summary = text.trim() ? await summarizeResumeText(text) : null;
 
 	let publicId = null;
 	if (features.cloudinary) {
@@ -39,46 +40,26 @@ const extractResume = async (file) => {
 			console.error("Resume upload failed:", err?.message || err);
 		}
 	}
-	return { text, summary, publicId };
+	return { text, publicId };
 };
 
+/**
+ * Creates the interview and returns at once with status "preparing". The slow AI
+ * work (resume summary, resume indexing, retrieval, question generation) runs in a
+ * background job, so a slow or failing model never holds the HTTP request open.
+ * The client polls GET /api/interview/:id until the status is "in_progress".
+ */
 export const createInterview = async (user, input, file) => {
-	let resume = { text: "", summary: null, publicId: null };
+	let resume = { text: "", publicId: null };
 	if (file) {
 		resume = await extractResume(file);
 		await User.updateOne(
 			{ _id: user._id },
-			{
-				$set: {
-					resume_summary: resume.summary,
-					resume_updated_at: new Date(),
-					...(resume.publicId ? { resume_public_id: resume.publicId } : {}),
-				},
-			}
+			{ $set: { resume_updated_at: new Date(), ...(resume.publicId ? { resume_public_id: resume.publicId } : {}) } }
 		);
-		// Index the resume for retrieval (private to this user).
-		await indexResume(user._id, resume.text).catch((err) => console.error("Resume indexing failed:", err?.message || err));
 	}
 
-	// RAG: ground the questions in the knowledge base, plus the user's resume only when
-	// one was uploaded for this interview (a resume from an earlier interview is not used).
-	const query = [input.role, input.focusAt, input.jobDescription, input.interviewType, input.experienceLevel].filter(Boolean).join(". ");
-	const context = await retrieve(query, { userId: user._id, k: 6, sourceTypes: file ? ["kb", "resume"] : ["kb"] });
-
-	const { questions, source: questionsSource } = await generateQuestions({
-		num_of_questions: input.numOfQuestions,
-		interview_type: input.interviewType,
-		role: input.role,
-		experience_level: input.experienceLevel,
-		company_name: input.companyName,
-		company_description: input.companyDescription,
-		job_description: input.jobDescription,
-		focus_area: input.focusAt,
-		resume_summary: resume.summary,
-		context: formatContext(context),
-	});
-
-	return Interview.create({
+	const interview = await Interview.create({
 		user_id: user._id,
 		interview_name: input.interviewName,
 		num_of_questions: input.numOfQuestions,
@@ -90,10 +71,16 @@ export const createInterview = async (user, input, file) => {
 		job_description: input.jobDescription,
 		focus_area: input.focusAt,
 		resume_public_id: resume.publicId,
-		resume_summary: resume.summary,
-		questions,
-		questions_source: questionsSource,
+		resume_text: resume.text.trim() ? resume.text : null,
+		questions: [],
+		status: "preparing",
 	});
+	await enqueue(
+		JOB_TYPES.prepareInterview,
+		{ interviewId: String(interview._id), userId: String(user._id) },
+		{ dedupeKey: `prepare:${interview._id}` }
+	);
+	return interview;
 };
 
 /** Indexes of questions this user has already answered, so the client can resume after a refresh. */
@@ -123,6 +110,7 @@ const getOrCreateReport = async (interview) => {
 export const submitAnswer = async (user, interviewId, questionIndex, answerText) => {
 	const interview = await getOwnedInterview(user._id, interviewId);
 	if (interview.status === "completed") throw conflict("This interview is already completed");
+	if (interview.status === "preparing") throw conflict("The questions are still being prepared");
 
 	const question = interview.questions[questionIndex];
 	if (!question) throw badRequest("Invalid question index");
@@ -166,7 +154,11 @@ export const submitAnswer = async (user, interviewId, questionIndex, answerText)
 
 /* ------------------------------ Background jobs ------------------------------ */
 
-export const JOB_TYPES = { evaluateAnswer: "evaluate_answer", finalizeReport: "finalize_report" };
+export const JOB_TYPES = {
+	prepareInterview: "prepare_interview",
+	evaluateAnswer: "evaluate_answer",
+	finalizeReport: "finalize_report",
+};
 
 /** Without a job context (direct calls, scripts) there is nothing to retry, so fall back. */
 const isLastAttempt = (attempt, job) => !job || attempt >= (job.maxAttempts ?? 1);
@@ -239,11 +231,75 @@ export const finalizeReportJob = async ({ reportId, userId }, { attempt = 1, job
 	await finalizeReport(report, { allowFallback: isLastAttempt(attempt, job) });
 };
 
+/**
+ * Job handler: summarises and indexes the resume (if any), retrieves RAG context and
+ * generates the questions. AI errors are retried; only the last attempt may fall back
+ * to the offline question generator (recorded as questions_source: "fallback").
+ * Idempotent: it only finishes an interview that is still "preparing".
+ */
+export const prepareInterviewJob = async ({ interviewId, userId }, { attempt = 1, job } = {}) => {
+	const interview = await Interview.findOne({ _id: interviewId, user_id: userId }).select("+resume_text").lean();
+	if (!interview || interview.status !== "preparing") return;
+	const allowFallback = isLastAttempt(attempt, job);
+
+	let resumeSummary = interview.resume_summary;
+	if (interview.resume_text && !resumeSummary) {
+		resumeSummary = await summarizeResumeText(interview.resume_text);
+		// Saved now, so a retry doesn't summarise (and pay for) the resume again.
+		await Interview.updateOne({ _id: interviewId, user_id: userId }, { $set: { resume_summary: resumeSummary } });
+		await User.updateOne({ _id: userId }, { $set: { resume_summary: resumeSummary } });
+		// Index the resume for retrieval (private to this user).
+		await indexResume(userId, interview.resume_text).catch((err) => console.error("Resume indexing failed:", err?.message || err));
+	}
+
+	// RAG: ground the questions in the knowledge base, plus the user's resume only when
+	// one was uploaded for this interview (a resume from an earlier interview is not used).
+	const query = [interview.role, interview.focus_area, interview.job_description, interview.interview_type, interview.experience_level]
+		.filter(Boolean)
+		.join(". ");
+	const withResume = Boolean(interview.resume_text);
+	const context = await retrieve(query, { userId, k: 6, sourceTypes: withResume ? ["kb", "resume"] : ["kb"] });
+
+	const { questions, source } = await generateQuestions(
+		{
+			num_of_questions: interview.num_of_questions,
+			interview_type: interview.interview_type,
+			role: interview.role,
+			experience_level: interview.experience_level,
+			company_name: interview.company_name,
+			company_description: interview.company_description,
+			job_description: interview.job_description,
+			focus_area: interview.focus_area,
+			resume_summary: resumeSummary,
+			context: formatContext(context),
+		},
+		{ allowFallback }
+	);
+	await saveQuestions(interviewId, userId, questions, source);
+};
+
+const saveQuestions = (interviewId, userId, questions, source) =>
+	Interview.updateOne(
+		{ _id: interviewId, user_id: userId, status: "preparing" },
+		{ $set: { questions, questions_source: source, status: "in_progress", resume_text: null } }
+	);
+
+/** After every retry failed (e.g. a database error): use offline questions so the user isn't stuck. */
+const preparationFailed = async ({ interviewId, userId }) => {
+	const interview = await Interview.findOne({ _id: interviewId, user_id: userId }).lean();
+	if (!interview || interview.status !== "preparing") return;
+	const { questions } = await generateQuestions({ ...interview, resume_summary: null }, { allowFallback: true }).catch(() => ({
+		questions: fallbackQuestions(interview),
+	}));
+	await saveQuestions(interviewId, userId, questions, "fallback");
+};
+
+registerHandler(JOB_TYPES.prepareInterview, prepareInterviewJob, { onFailed: preparationFailed });
 registerHandler(JOB_TYPES.evaluateAnswer, evaluateAnswerJob, { onFailed: evaluationFailed });
 registerHandler(JOB_TYPES.finalizeReport, finalizeReportJob);
 
 /**
- * Re-queues grading for answers left pending without a job (e.g. the process died
+ * Re-queues grading for answers (and question generation for interviews) left pending without a job (e.g. the process died
  * between saving the answer and enqueueing). Enqueue is idempotent, so this is safe
  * to run on every worker start.
  */
@@ -262,6 +318,16 @@ export const requeuePendingEvaluations = async () => {
 			);
 			count += 1;
 		}
+	}
+	// Interviews whose question-generation job was lost the same way.
+	const preparing = await Interview.find({ status: "preparing" }).setOptions({ unscoped: true }).select("user_id").lean();
+	for (const i of preparing) {
+		await enqueue(
+			JOB_TYPES.prepareInterview,
+			{ interviewId: String(i._id), userId: String(i.user_id) },
+			{ dedupeKey: `prepare:${i._id}` }
+		);
+		count += 1;
 	}
 	return count;
 };

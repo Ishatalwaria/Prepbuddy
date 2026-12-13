@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { auth, makeApp, setupInterview } from "./helpers.js";
 import Report from "../models/ReportModel.js";
 import { drainQueue } from "../services/queue/index.js";
+import Job from "../models/JobModel.js";
+import * as ai from "../services/aiService.js";
 
 const answer = (app, uid, id, questionId, text = "I would design it with caching because it improves latency and the result is measurable impact.") =>
 	request(app).post(`/api/interview/${id}/answer`).set(auth(uid)).send({ questionId, answer: text });
@@ -12,9 +14,49 @@ describe("interview setup", () => {
 
 	it("creates an interview with the requested number of questions", async () => {
 		const res = await setupInterview(app, "alice", { numOfQuestions: 4 });
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(202);
+		expect(res.body.interview.status).toBe("in_progress");
 		expect(res.body.interview.questions).toHaveLength(4);
 		expect(res.body.interview.interview_type).toBe("technical");
+	});
+
+	it("returns at once and generates the questions in a background job", async () => {
+		const res = await setupInterview(app, "alice", { raw: true });
+		expect(res.status).toBe(202);
+		expect(res.body.interview.status).toBe("preparing");
+		expect(res.body.interview.questions).toEqual([]);
+		const id = res.body.interview._id;
+
+		// Answering before the questions exist is refused, not accepted against nothing.
+		const early = await request(app).post(`/api/interview/${id}/answer`).set(auth("alice")).send({ questionId: 0, answer: "hello there" });
+		expect(early.status).toBe(409);
+
+		await drainQueue();
+		const ready = await request(app).get(`/api/interview/${id}`).set(auth("alice"));
+		expect(ready.body.status).toBe("in_progress");
+		expect(ready.body.questions).toHaveLength(3);
+		expect(ready.body.questions_source).toBe("fallback"); // no API key in tests
+		expect(JSON.stringify(ready.body)).not.toContain("resume_text");
+	});
+
+	it("retries question generation on AI errors and only falls back on the last attempt", async () => {
+		const spy = vi.spyOn(ai, "generateQuestions").mockRejectedValue(new Error("503 overloaded"));
+		const res = await setupInterview(app, "alice", { raw: true });
+		const id = res.body.interview._id;
+		for (let i = 0; i < 4; i++) {
+			await Job.updateMany({ status: "queued" }, { $set: { runAt: new Date(0) } });
+			await drainQueue();
+		}
+		const flags = spy.mock.calls.map((c) => c[1].allowFallback);
+		spy.mockRestore();
+		// Attempts 1-3 must not fall back; attempt 4 may (here the mock still throws, so the
+		// onFailed hook makes one more, fallback-allowed call).
+		expect(flags.slice(0, 4)).toEqual([false, false, false, true]);
+		// Even when every attempt fails, the user gets offline questions instead of being stuck.
+		const ready = await request(app).get(`/api/interview/${id}`).set(auth("alice"));
+		expect(ready.body.status).toBe("in_progress");
+		expect(ready.body.questions_source).toBe("fallback");
+		expect(ready.body.questions).toHaveLength(3);
 	});
 
 	it("never sends preferred answers to the client", async () => {

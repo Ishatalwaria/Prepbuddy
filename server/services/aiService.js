@@ -146,7 +146,7 @@ const questionsValidator = z.object({
  * Returns { questions, source } where source is "ai", "partial" (AI plus filler)
  * or "fallback" (AI unavailable), so the UI can be honest about where they came from.
  */
-export const generateQuestions = async (params) => {
+export const generateQuestions = async (params, { allowFallback = true } = {}) => {
 	const count = clamp(Number(params.num_of_questions) || 3, 1, 10);
 	const fallback = () => ({ questions: fallbackQuestions({ ...params, num_of_questions: count }), source: "fallback" });
 	if (!ai) return fallback();
@@ -179,6 +179,7 @@ export const generateQuestions = async (params) => {
 		}
 		return { questions: cleaned, source: "ai" };
 	} catch (err) {
+		if (!allowFallback) throw err;
 		console.error("Question generation failed, using fallback:", err?.message || err);
 		return fallback();
 	}
