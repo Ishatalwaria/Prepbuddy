@@ -19,6 +19,9 @@ export default defineConfig({
 	// Signed-in flow tests need the API server: see playwright.flow.config.js.
 	testIgnore: "**/*.flow.spec.js",
 	fullyParallel: true,
+	// GitHub's runners have 2 cores; more workers than that makes page loads slow enough
+	// to time out. Locally Playwright picks the worker count itself.
+	workers: process.env.CI ? 2 : undefined,
 	// Lazy-loaded pages on a busy CI machine can take a few seconds.
 	expect: { timeout: 10_000 },
 	retries: process.env.CI ? 1 : 0,
