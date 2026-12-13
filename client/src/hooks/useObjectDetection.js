@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import * as cocoSsd from '@tensorflow-models/coco-ssd';
-import * as tf from '@tensorflow/tfjs';
+
+// TensorFlow.js and the COCO-SSD model are ~1.8 MB of JavaScript. They are loaded with a
+// dynamic import after the interview page has rendered, so the page itself stays small
+// and the first question appears without waiting for them.
+const loadDetector = async () => {
+    const [tf, cocoSsd] = await Promise.all([import('@tensorflow/tfjs'), import('@tensorflow-models/coco-ssd')]);
+    await tf.ready();
+    return cocoSsd.load();
+};
 
 const useObjectDetection = ({ videoRef, onPhoneDetected }) => {
     const [model, setModel] = useState(null);
@@ -8,10 +15,11 @@ const useObjectDetection = ({ videoRef, onPhoneDetected }) => {
     const detectionIntervalRef = useRef(null);
 
     useEffect(() => {
+        let cancelled = false;
         const loadModel = async () => {
             try {
-                await tf.ready();
-                const loadedModel = await cocoSsd.load();
+                const loadedModel = await loadDetector();
+                if (cancelled) return;
                 setModel(loadedModel);
                 console.log('📦 Object Detection Model Loaded');
             } catch (err) {
@@ -19,6 +27,9 @@ const useObjectDetection = ({ videoRef, onPhoneDetected }) => {
             }
         };
         loadModel();
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     useEffect(() => {

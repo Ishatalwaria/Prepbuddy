@@ -3,8 +3,14 @@ import api, { apiErrorMessage } from "../lib/api";
 import { useNavigate, useParams } from "react-router-dom";
 import ContentSection from "../components/ContentSection";
 import ReviewQuestion from "../components/QuestionReview";
-import downloadPDF from "../utils/pdfDownload";
 import { FaDownload, FaRedo, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+
+// jsPDF (and html2canvas, which it pulls in) is only needed when the user downloads the
+// report, so it is loaded on click instead of with the page.
+const downloadPDF = async (args) => {
+	const { default: download } = await import("../utils/pdfDownload");
+	return download(args);
+};
 
 export default function InterviewReport() {
 	const navigate = useNavigate();
